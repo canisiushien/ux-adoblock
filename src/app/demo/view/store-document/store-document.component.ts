@@ -91,6 +91,8 @@ export class StoreDocumentComponent {
    * 4.notifier UI du resultat final d'ajout
    */
   addDocument() {
+    const start = performance.now();
+
     if (this.dataDocument) {
       //initialisation du formData
       const formData: FormData = new FormData();
@@ -151,6 +153,12 @@ export class StoreDocumentComponent {
               detail: `Transaction réussie (hash: ${this.addResponse.idTransaction})`,
               life: environment.alerteLife //en ms
             });
+
+
+            //mesure de temps de reponse
+            const end = performance.now();
+            const duration = end - start;
+            console.log(`Temps traitement addDocument() après signature : ${duration.toFixed(2)} ms`);
           }).catch(error => {//fin then()
             console.error("Erreur lors de l’envoi sur Ethereum :", error);
             //alerte notification d'échec
@@ -175,6 +183,11 @@ export class StoreDocumentComponent {
         });
       });
     }//fin if()
+
+    //mesure de temps de reponse
+    const end = performance.now();
+    const duration = end - start;
+    console.log(`Temps traitement addDocument() avant signature : ${duration.toFixed(2)} ms`);
   }//fin addDocument()
 
 
