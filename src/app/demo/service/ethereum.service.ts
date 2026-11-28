@@ -10,32 +10,64 @@ export class EthereumService {
   private provider!: ethers.BrowserProvider;
   private signer!: ethers.Signer;
   private contract!: ethers.Contract;
-  //private readonly contractAddress = '0x5fbdb2315678afecb367f032d93f642f64180aa3'; //Adresse du contrat déployé
-  private readonly gasEstimated = 50000000;
 
-  //initialisation du client web
+  private readonly CHAIN_ID = 31337n;
+  private readonly CHAIN_ID_HEX = '0x7a69';
+  private readonly gasLimit = 16000000; // sous le plafond de 16 777 216
+
+  // Initialisation du client web
   async initContract() {
-    if ((window as any).ethereum) {
-      this.provider = new ethers.BrowserProvider((window as any).ethereum);
-      await this.provider.send("eth_requestAccounts", []);
-      this.signer = await this.provider.getSigner();
-      console.log('=====call initContract(). signer = ', this.signer);
+    const ethereum = (window as any).ethereum;
 
-      this.contract = new ethers.Contract(
-        environment.contractAddress,
-        DocumentAdministratifAbi.abi,
-        this.signer
-      );
+    if (!ethereum) {
+      alert('MetaMask non détecté !');
+      return;
+    }
 
-      //Écouteur d'événement
-      //this.contract.on("DocumentStored", (hashDoc: string, timestamp: bigint) => {
-      //console.log("Événement DocumentStored détecté !");
-      //console.log("Hash du document :", hashDoc);
-      //console.log("Horodatage :", new Date(Number(timestamp) * 1000).toLocaleString());
-      // Ici, je peux appeler une méthode ou émettre un EventEmitter pour informer ton composant
-      //});
-    } else {
-      alert("MetaMask non détecté !");
+    // 1. Forcer le bon réseau AVANT de créer le provider
+    await this.ensureHardhatNetwork(ethereum);
+
+    // 2. Créer le provider et demander l'accès au compte
+    this.provider = new ethers.BrowserProvider(ethereum);
+    await this.provider.send('eth_requestAccounts', []);
+
+    // 3. Garde-fou : refuser tout autre réseau
+    const network = await this.provider.getNetwork();
+    if (network.chainId !== this.CHAIN_ID) {
+      throw new Error('Mauvais réseau : passez sur  Local Hardhat ADOBLOCK (31337)');
+    }
+
+    this.signer = await this.provider.getSigner();
+    console.log('initContract() OK. signer =', await this.signer.getAddress());
+
+    this.contract = new ethers.Contract(
+      environment.contractAddress,
+      DocumentAdministratifAbi.abi,
+      this.signer
+    );
+  }
+
+  private async ensureHardhatNetwork(ethereum: any) {
+    try {
+      await ethereum.request({
+        method: 'wallet_switchEthereumChain',
+        params: [{ chainId: this.CHAIN_ID_HEX }],
+      });
+    } catch (err: any) {
+      // 4902 = réseau absent de MetaMask : on l'ajoute
+      if (err.code === 4902) {
+        await ethereum.request({
+          method: 'wallet_addEthereumChain',
+          params: [{
+            chainId: this.CHAIN_ID_HEX,
+            chainName: 'LOCAL HARDHAT ADOBLOCK',
+            rpcUrls: ['http://127.0.0.1:8545'],
+            nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+          }],
+        });
+      } else {
+        throw err;
+      }
     }
   }
 
