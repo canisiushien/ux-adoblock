@@ -11,10 +11,14 @@ async function main() {
   const Contract = await hre.ethers.getContractFactory("DocumentAdministratif");
   //on deploie le contrat
   const contract = await Contract.deploy();
-  console.log("Déploiement en cours...", Contract);
   //on s'assure que le contrat est deployé car le deploiement peut prendre quelques instants de retard
-  //await contract.deployed();
-  console.log("Contrat déployé à l'adresse :", contract.address);
+  //await contract.deployed(); //pour ethers v5
+  await contract.waitForDeployment(); //pour ethers v6 dans notre cas. ie Attend que le contrat soit réellement miné
+  console.log("Déploiement en cours...", Contract);
+
+  //console.log("Contrat déployé à l'adresse :", contract.address); //pour ethers v5
+  const contractAddress = await contract.getAddress();
+  console.log("Contrat déployé à l'adresse :", contractAddress);//pour ethers v6 dans notre cas
 }
 
 //on appelle la fonction principale de deploiement

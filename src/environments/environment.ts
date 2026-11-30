@@ -7,6 +7,8 @@ const BASE_API: string = PROTOCOLE + '://' + IP_DNS + '/api/adoblock';
 
 export const environment = {
   production: false,
+  //Le contractAddress varie a chaque deploiement. Donc changer ci-dessous par celui recupere dans la console juste apres deploiement
+  //0x5fbdb2315678afecb367f032d93f642f64180aa3
   contractAddress: '0x5fbdb2315678afecb367f032d93f642f64180aa3',
   alerteLife: 8000,/*en ms duree d'affichage des messages d'alerte*/
 
